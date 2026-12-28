@@ -1,0 +1,634 @@
+
+import pygame
+import random
+import sys
+import json
+import os
+
+# =====================================
+#       PYTHON ULTIMATE GAMING HUB
+# =====================================
+
+pygame.init()
+pygame.font.init()
+
+WIDTH, HEIGHT = 480, 800
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Ultimate Gaming Hub")
+
+clock = pygame.time.Clock()
+
+# Colors
+BG = (12, 15, 30)
+PANEL = (27, 34, 58)
+BLUE = (35, 130, 255)
+CYAN = (0, 220, 220)
+GREEN = (30, 220, 120)
+RED = (255, 70, 90)
+WHITE = (245, 245, 255)
+YELLOW = (255, 210, 60)
+PURPLE = (155, 80, 255)
+GRAY = (130, 140, 160)
+
+font = pygame.font.SysFont("arial", 25, bold=True)
+small = pygame.font.SysFont("arial", 18)
+big = pygame.font.SysFont("arial", 38, bold=True)
+
+# Save data
+SAVE_FILE = "gaming_scores.json"
+
+def load_scores():
+    try:
+        with open(SAVE_FILE, "r") as f:
+            return json.load(f)
+    except:
+        return {}
+
+scores = load_scores()
+
+def save_score(name, value):
+    scores[name] = max(scores.get(name, 0), value)
+    with open(SAVE_FILE, "w") as f:
+        json.dump(scores, f)
+
+def text(msg, x, y, color=WHITE, f=font, center=True):
+    img = f.render(str(msg), True, color)
+    rect = img.get_rect()
+    if center:
+        rect.center = (x, y)
+    else:
+        rect.topleft = (x, y)
+    screen.blit(img, rect)
+
+def button(msg, x, y, w, h, color=BLUE):
+    rect = pygame.Rect(x, y, w, h)
+    pygame.draw.rect(screen, color, rect, border_radius=14)
+    pygame.draw.rect(screen, WHITE, rect, 2, border_radius=14)
+    text(msg, x+w//2, y+h//2)
+    return rect
+
+def background():
+    screen.fill(BG)
+    for i in range(0, HEIGHT, 50):
+        pygame.draw.line(screen, (19, 25, 45),
+                         (0, i), (WIDTH, i))
+
+def get_touch(event):
+    if event.type in (pygame.MOUSEBUTTONDOWN,
+                      pygame.FINGERDOWN):
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            return event.pos
+        return (int(event.x * WIDTH),
+                int(event.y * HEIGHT))
+    return None
+
+def menu():
+    background()
+    text("ULTIMATE", WIDTH//2, 65, CYAN, big)
+    text("GAMING HUB", WIDTH//2, 108, WHITE, big)
+    text("Choose Your Game", WIDTH//2, 165, YELLOW)
+
+    games = [
+        ("1. Snake Game", "snake"),
+        ("2. Space Shooter", "shooter"),
+        ("3. Tic Tac Toe", "ttt"),
+        ("4. Quiz Master", "quiz"),
+        ("5. Smart Calculator", "calc")
+    ]
+
+    for i, (name, game) in enumerate(games):
+        button(name, 55, 220+i*85, 370, 62,
+               [GREEN, BLUE, PURPLE, RED, CYAN][i])
+
+    text("Tap a game to start", WIDTH//2, 690, GRAY, small)
+    text("Professional Edition", WIDTH//2, 750, WHITE, small)
+
+    return games
+
+# =====================================
+# SNAKE GAME
+# =====================================
+
+def snake_game():
+    size = 20
+    snake = [(10, 10), (9, 10), (8, 10)]
+    direction = (1, 0)
+    food = (15, 12)
+    score = 0
+    timer = 0
+    game_over = False
+    move_delay = 120
+
+    cols = WIDTH // size
+    rows = 620 // size
+
+    while True:
+        background()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            pos = get_touch(event)
+            if pos:
+                x, y = pos
+                if y > 640:
+                    if x < WIDTH//3:
+                        direction = (-1, 0)
+                    elif x > WIDTH*2//3:
+                        direction = (1, 0)
+                    elif y > 700:
+                        direction = (0, 1)
+                    else:
+                        direction = (0, -1)
+
+                if game_over and 640 < y < 730:
+                    return
+                if game_over and y >= 730:
+                    return
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_UP:
+                    direction = (0, -1)
+                elif event.key == pygame.K_DOWN:
+                    direction = (0, 1)
+                elif event.key == pygame.K_LEFT:
+                    direction = (-1, 0)
+                elif event.key == pygame.K_RIGHT:
+                    direction = (1, 0)
+                elif event.key == pygame.K_ESCAPE:
+                    return
+
+        timer += clock.tick(60)
+
+        if not game_over and timer >= move_delay:
+            timer = 0
+            head = (snake[0][0] + direction[0],
+                    snake[0][1] + direction[1])
+
+            if (head in snake or head[0] < 0 or
+                head[0] >= cols or head[1] < 0 or
+                head[1] >= rows):
+                game_over = True
+            else:
+                snake.insert(0, head)
+
+                if head == food:
+                    score += 10
+                    food = (random.randrange(cols),
+                            random.randrange(rows))
+                else:
+                    snake.pop()
+
+        text("SNAKE GAME", WIDTH//2, 30, GREEN, big)
+        text("Score: " + str(score), 80, 75, YELLOW)
+
+        pygame.draw.rect(screen, PANEL,
+                         (0, 100, WIDTH, 520))
+
+        for x, y in snake:
+            pygame.draw.rect(
+                screen, GREEN,
+                (x*size, 100+y*size, size-2, size-2),
+                border_radius=4
+            )
+
+        pygame.draw.rect(
+            screen, RED,
+            (food[0]*size, 100+food[1]*size,
+             size-2, size-2), border_radius=5
+        )
+
+        button("LEFT", 10, 650, 140, 55, BLUE)
+        button("UP", 170, 650, 140, 55, PURPLE)
+        button("RIGHT", 330, 650, 140, 55, BLUE)
+        button("DOWN", 170, 720, 140, 55, PURPLE)
+
+        if game_over:
+            text("GAME OVER", WIDTH//2, 350, RED, big)
+            text("Final Score: "+str(score),
+                 WIDTH//2, 410, YELLOW)
+            save_score("Snake", score)
+            button("BACK TO MENU", 80, 650, 320, 65)
+
+        pygame.display.flip()
+
+# =====================================
+# SPACE SHOOTER
+# =====================================
+
+def shooter_game():
+    player = pygame.Rect(210, 690, 60, 35)
+    bullets = []
+    enemies = []
+    score = 0
+    lives = 3
+    spawn = 0
+    move = 0
+    game_over = False
+
+    while True:
+        background()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            pos = get_touch(event)
+            if pos and not game_over:
+                x, y = pos
+                if y > 550:
+                    player.centerx = max(
+                        30, min(WIDTH-30, x))
+                    if event.type == pygame.FINGERDOWN or \
+                       event.type == pygame.MOUSEBUTTONDOWN:
+                        bullets.append(
+                            pygame.Rect(player.centerx-4,
+                                        player.top-15, 8, 18)
+                        )
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    return
+                if event.key == pygame.K_SPACE and not game_over:
+                    bullets.append(
+                        pygame.Rect(player.centerx-4,
+                                    player.top-15, 8, 18)
+                    )
+                if event.key == pygame.K_LEFT:
+                    move = -1
+                if event.key == pygame.K_RIGHT:
+                    move = 1
+
+            if event.type == pygame.KEYUP:
+                if event.key in (pygame.K_LEFT, pygame.K_RIGHT):
+                    move = 0
+
+        clock.tick(60)
+
+        if not game_over:
+            player.x += move * 7
+            player.x = max(0, min(WIDTH-60, player.x))
+
+            spawn += 1
+            if spawn > 35:
+                spawn = 0
+                enemies.append(
+                    pygame.Rect(random.randint(10, WIDTH-40),
+                                -40, 35, 35)
+                )
+
+            for b in bullets[:]:
+                b.y -= 12
+                if b.bottom < 0:
+                    bullets.remove(b)
+
+            for e in enemies[:]:
+                e.y += 4
+                if e.top > HEIGHT:
+                    enemies.remove(e)
+                    lives -= 1
+
+                if e.colliderect(player):
+                    enemies.remove(e)
+                    lives -= 1
+
+            for b in bullets[:]:
+                for e in enemies[:]:
+                    if b.colliderect(e):
+                        bullets.remove(b)
+                        enemies.remove(e)
+                        score += 10
+                        break
+
+            if lives <= 0:
+                game_over = True
+
+        text("SPACE SHOOTER", WIDTH//2, 40, CYAN, big)
+        text("Score: "+str(score), 100, 95, YELLOW)
+        text("Lives: "+str(lives), 370, 95, RED)
+
+        pygame.draw.polygon(
+            screen, CYAN,
+            [(player.centerx, player.top),
+             (player.left, player.bottom),
+             (player.right, player.bottom)]
+        )
+
+        for b in bullets:
+            pygame.draw.rect(screen, YELLOW, b)
+
+        for e in enemies:
+            pygame.draw.rect(screen, RED, e,
+                             border_radius=8)
+
+        if game_over:
+            text("GAME OVER", WIDTH//2, 350, RED, big)
+            text("Score: "+str(score), WIDTH//2, 410, YELLOW)
+            save_score("Shooter", score)
+            button("BACK TO MENU", 80, 650, 320, 65)
+
+        pygame.display.flip()
+
+        if game_over:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    sys.exit()
+                pos = get_touch(event)
+                if pos and pos[1] > 620:
+                    return
+                if event.type == pygame.KEYDOWN:
+                    return
+
+# =====================================
+# TIC TAC TOE
+# =====================================
+
+def ttt_game():
+    board = [""] * 9
+    turn = "X"
+    winner = None
+    game_over = False
+
+    def check():
+        wins = [
+            (0,1,2), (3,4,5), (6,7,8),
+            (0,3,6), (1,4,7), (2,5,8),
+            (0,4,8), (2,4,6)
+        ]
+        for a,b,c in wins:
+            if board[a] and board[a] == board[b] == board[c]:
+                return board[a]
+        if "" not in board:
+            return "DRAW"
+        return None
+
+    while True:
+        background()
+        text("TIC TAC TOE", WIDTH//2, 80, CYAN, big)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            pos = get_touch(event)
+            if pos:
+                x, y = pos
+
+                if 180 <= y <= 540 and not game_over:
+                    col = (x-60)//120
+                    row = (y-180)//120
+
+                    if 0 <= col < 3 and 0 <= row < 3:
+                        idx = row*3+col
+                        if board[idx] == "":
+                            board[idx] = turn
+                            winner = check()
+                            if winner:
+                                game_over = True
+                            else:
+                                turn = "O" if turn == "X" else "X"
+
+                if y > 650:
+                    return
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                return
+
+        for i in range(1,3):
+            pygame.draw.line(screen, CYAN,
+                             (60+i*120, 180),
+                             (60+i*120, 540), 4)
+            pygame.draw.line(screen, CYAN,
+                             (60, 180+i*120),
+                             (420, 180+i*120), 4)
+
+        for i, value in enumerate(board):
+            if value:
+                x = 120+(i%3)*120
+                y = 240+(i//3)*120
+                text(value, x, y,
+                     GREEN if value == "X" else RED, big)
+
+        if game_over:
+            result = "DRAW!" if winner == "DRAW" else winner+" WINS!"
+            text(result, WIDTH//2, 600, YELLOW)
+        else:
+            text("Turn: "+turn, WIDTH//2, 590, WHITE)
+
+        button("BACK TO MENU", 80, 680, 320, 65)
+        pygame.display.flip()
+        clock.tick(60)
+
+# =====================================
+# QUIZ MASTER
+# =====================================
+
+def quiz_game():
+    questions = [
+        ("Python is a?", ["Snake", "Language", "Game", "Car"], 1),
+        ("HTML stands for?", ["Hyper Text Markup Language",
+         "High Text", "Home Tool", "None"], 0),
+        ("2 + 8 = ?", ["8", "10", "12", "14"], 1),
+        ("Which is a Python library?", ["Pygame",
+         "Paint", "Word", "Excel"], 0),
+        ("CPU stands for?", ["Central Processing Unit",
+         "Computer Power Unit", "Control Program", "None"], 0),
+        ("Which symbol starts a Python comment?",
+         ["//", "#", "/*", "$"], 1)
+    ]
+
+    random.shuffle(questions)
+    index = 0
+    score = 0
+    selected = None
+    finished = False
+
+    while True:
+        background()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            pos = get_touch(event)
+            if pos:
+                x, y = pos
+
+                if finished:
+                    return
+
+                if 260 <= y <= 580:
+                    choice = (y-260)//80
+                    if 0 <= choice < 4 and selected is None:
+                        selected = choice
+                        if choice == questions[index][2]:
+                            score += 10
+
+                elif y > 650 and selected is not None:
+                    index += 1
+                    selected = None
+                    if index >= len(questions):
+                        finished = True
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                return
+
+        text("QUIZ MASTER", WIDTH//2, 75, CYAN, big)
+
+        if finished:
+            text("QUIZ COMPLETED!", WIDTH//2, 300, GREEN, big)
+            text("Your Score: "+str(score),
+                 WIDTH//2, 380, YELLOW)
+            save_score("Quiz", score)
+            button("BACK TO MENU", 80, 650, 320, 65)
+
+        else:
+            q, options, answer = questions[index]
+            text("Question "+str(index+1)+"/"+str(len(questions)),
+                 WIDTH//2, 155, YELLOW)
+            text(q, WIDTH//2, 210, WHITE, small)
+
+            for i, option in enumerate(options):
+                color = BLUE
+                if selected is not None:
+                    if i == answer:
+                        color = GREEN
+                    elif i == selected:
+                        color = RED
+                button(option, 35, 260+i*80, 410, 58, color)
+
+            text("Score: "+str(score), WIDTH//2, 610, YELLOW)
+
+            if selected is not None:
+                button("NEXT QUESTION", 80, 680, 320, 65)
+
+        pygame.display.flip()
+        clock.tick(60)
+
+# =====================================
+# SMART CALCULATOR
+# =====================================
+
+def calculator_game():
+    expression = ""
+    result = ""
+    keys = [
+        "7","8","9","/",
+        "4","5","6","*",
+        "1","2","3","-",
+        "C","0","=","+"
+    ]
+
+    while True:
+        background()
+        text("SMART CALCULATOR", WIDTH//2, 90, CYAN, big)
+
+        pygame.draw.rect(screen, PANEL, (25, 160, 430, 100),
+                         border_radius=12)
+        text(expression[-25:], 40, 180, WHITE, small, False)
+        text(result, 40, 220, GREEN, font, False)
+
+        for i, key in enumerate(keys):
+            x = 25+(i%4)*110
+            y = 310+(i//4)*100
+            button(key, x, y, 95, 75,
+                   RED if key == "C" else
+                   GREEN if key == "=" else BLUE)
+
+        button("BACK TO MENU", 80, 730, 320, 55)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+
+            pos = get_touch(event)
+            if pos:
+                x, y = pos
+
+                if y >= 730:
+                    return
+
+                if 310 <= y < 710 and 25 <= x <= 455:
+                    col = (x-25)//110
+                    row = (y-310)//100
+                    if 0 <= col < 4 and 0 <= row < 4:
+                        key = keys[row*4+col]
+
+                        if key == "C":
+                            expression = ""
+                            result = ""
+                        elif key == "=":
+                            try:
+                                allowed = "0123456789+-*/.() "
+                                if all(c in allowed for c in expression):
+                                    result = str(eval(expression))
+                                else:
+                                    result = "Invalid"
+                            except:
+                                result = "Error"
+                        else:
+                            expression += key
+
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    return
+                if event.key == pygame.K_BACKSPACE:
+                    expression = expression[:-1]
+                elif event.unicode in "0123456789+-*/.()":
+                    expression += event.unicode
+
+        pygame.display.flip()
+        clock.tick(60)
+
+# =====================================
+# MAIN APPLICATION
+# =====================================
+
+def main():
+    while True:
+        games = menu()
+        pygame.display.flip()
+
+        selected = None
+
+        while selected is None:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    pygame.quit()
+                    sys.exit()
+
+                pos = get_touch(event)
+                if pos:
+                    x, y = pos
+                    if 220 <= y < 645:
+                        index = (y-220)//85
+                        if 0 <= index < 5:
+                            selected = games[index][1]
+
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        pygame.quit()
+                        sys.exit()
+
+            clock.tick(60)
+
+        if selected == "snake":
+            snake_game()
+        elif selected == "shooter":
+            shooter_game()
+        elif selected == "ttt":
+            ttt_game()
+        elif selected == "quiz":
+            quiz_game()
+        elif selected == "calc":
+            calculator_game()
+
+if __name__ == "__main__":
+    main()
